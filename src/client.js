@@ -517,6 +517,8 @@ class FastrPay {
                     'X-Payment-Id': payment.paymentId,
                     'X-Payer-Address': senderAddress,
                 },
+                // Never forward business credentials through an HTTP redirect.
+                redirect: 'manual',
                 signal: controller.signal,
             })
         } catch (err) {
@@ -526,6 +528,13 @@ class FastrPay {
             })
         } finally {
             clearTimeout(timeout)
+        }
+
+        if (res.status >= 300 && res.status < 400) {
+            throw new FastrPayError(
+                'Paid endpoint redirected; refusing to forward business credentials.',
+                { status: res.status, code: 'PAID_ENDPOINT_REDIRECT_BLOCKED' },
+            )
         }
 
         let result

@@ -12,6 +12,65 @@ and off-ramping to a bank account.
 npm install fastr-pay-sdk
 ```
 
+## Business terminal CLI
+
+The SDK includes an interactive `fastrpay` command for business operators. Use it to run available SDK operations from a terminal instead of editing and uncommenting a demo script.
+
+### Requirements
+
+- Node.js 20.12 or newer.
+- A FastrPay business API key and the URL of its backend.
+- An interactive terminal for the arrow-key menu.
+
+### Install
+
+For a local SDK checkout, run this from the SDK directory:
+
+```bash
+npm link
+```
+
+Then `fastrpay` is available locally. For a consuming project, install the SDK and use `npx`:
+
+```bash
+npm install fastr-pay-sdk
+npx fastrpay --help
+npx fastrpay setup
+npx fastrpay
+```
+
+After the package is published, it can also be installed globally with `npm install --global fastr-pay-sdk`, then invoked as `fastrpay`.
+
+### First-time setup
+
+Run `fastrpay setup`. The CLI asks for the API key with hidden input, then asks for the backend URL. It validates the URL and saves both values in a per-user config file. On Linux and WSL the default path is `~/.config/fastrpay/config.json`; macOS and Windows use the current Node user's home directory. The CLI creates the config directory and restricts access where the operating system supports POSIX file permissions. Each OS user gets a separate config; the key is not uploaded to the SDK repository.
+
+You can instead provide `FASTR_PAY_API_KEY` and `FASTR_PAY_BASE_URL` through environment variables or a current-directory `.env` file. Environment variables take priority over `.env`, which takes priority over the saved user config. Never commit `.env`, share config files, or place the business API key in browser code.
+
+Check the saved configuration and backend connectivity with:
+
+```bash
+fastrpay doctor
+```
+
+`doctor` makes an authenticated read-only wallet request, uses a 15-second timeout, and does not create a login session or print the API key. You can run it from any working directory because the saved configuration is per-user, not project-local. A timeout or `NETWORK_ERROR` means the CLI could not reach the configured backend; it does not mean the current folder is wrong. Press **Ctrl+C** to cancel a pending request.
+
+### Menu and available actions
+
+Run `fastrpay` (or `npx fastrpay`) to open the interactive menu. Use **Up/Down** to move, **Enter** to select, and **q** to exit. The CLI uses a consistent terminal color palette, redraws the menu in place, and shows a spinner with the current operation while waiting for the backend. Successful requests show a completion indicator; failures show a safe error code/message. Press any key after an action to return to the menu.
+
+The menu includes login, wallet checks/creation, agent policy and funding, balances, agent payments, payment links, card plans, paywalls, simulated business withdrawals, employee management, payroll, yield operations, session logout, and API-key disable. Some operations require additional setup or backend/provider support.
+
+The wallet action fetches existing company wallets first. It only offers to create missing `company treasury` or `payroll agent` wallets; if both exist, it reports their creation dates and creates nothing. Payment links and paywalls let you select an existing company wallet instead of entering its address. Currency fields accept USD, EUR, or INR and normalize lowercase input. Amount and period prompts reject incomplete or invalid values and ask again until a valid value is entered.
+
+### Payment and payroll safeguards
+
+Actions that move funds or change account access show a summary and require explicit confirmation. Employee bank details are entered with masked prompts and are not printed in CLI results. Sensitive fields in returned objects are redacted before display. Paid-endpoint calls are restricted to the configured backend origin, and the SDK refuses redirects to avoid forwarding the business API key to another host.
+
+Payroll displays the selected employees, salaries, total, and current payroll-agent USDC balance before asking for confirmation. The backend remains authoritative: it validates wallet readiness, business ownership, agent policy, allowance, balance, locking, and idempotency when the payroll request is submitted. A CLI preview can become stale if data changes before submission; review the confirmation carefully.
+
+The CLI stores an API key locally for convenience; it is readable by processes running as the same OS user. Use a dedicated operating-system account on shared machines, and disable/reissue a key if it may have been exposed. Paid API-key issuance is not part of this CLI setup flow.
+
 ---
 
 ## Quick start
