@@ -39,6 +39,35 @@ npx fastrpay setup
 npx fastrpay
 ```
 
+### Purchase an API key and configure the CLI
+
+From the SDK project, start the paid API access flow:
+
+```bash
+npx fastrpay buy-api
+```
+
+The CLI loads the available plan, asks you to confirm checkout, sends an email verification code, and displays a QR code and checkout link. Complete payment on your phone, then keep the terminal open while it checks payment status. After confirmation, it prints the one-time API key and business ID. Copy the key securely; do not paste it into source code, browser code, or a public message.
+
+Configure the key for the CLI:
+
+```bash
+npx fastrpay setup
+```
+
+Paste the API key at the hidden prompt. At `Backend URL:`, enter the backend that issued the key, for example `http://localhost:3000` when using a local backend or your deployed backend URL when using a hosted service. The CLI verifies the key, asks for your business or organization name, saves the profile, and stores the credentials in your private user config. The setup command needs the backend's `/business/profile` route; deploy that backend change before using a hosted URL.
+
+Check the connection and open the menu:
+
+```bash
+npx fastrpay doctor
+npx fastrpay
+```
+
+`doctor` checks backend connectivity and the API key. The interactive menu lets you create/check wallets, configure agent spending, create payment links and paywalls, manage employees and payroll, and use other SDK operations. Some actions require a funded business treasury or payroll-agent wallet. For testnet agent transactions, fund the treasury with the network's native token for gas and USDC for spending before enabling or using the agent.
+
+For future terminals, `fastrpay setup` only needs to be repeated when you change the API key or backend. If running from an SDK checkout without `npm link`, use `node bin/fastrpay.js <command>` instead of `npx fastrpay <command>`.
+
 After the package is published, it can also be installed globally with `npm install --global fastr-pay-sdk`, then invoked as `fastrpay`.
 
 ### First-time setup
@@ -59,7 +88,7 @@ fastrpay doctor
 
 Run `fastrpay` (or `npx fastrpay`) to open the interactive menu. Use **Up/Down** to move, **Enter** to select, and **q** to exit. The CLI uses a consistent terminal color palette, redraws the menu in place, and shows a spinner with the current operation while waiting for the backend. Successful requests show a completion indicator; failures show a safe error code/message. Press any key after an action to return to the menu.
 
-The menu includes login, wallet checks/creation, agent policy and funding, balances, agent payments, payment links, card plans, paywalls, simulated business withdrawals, employee management, payroll, yield operations, session logout, and API-key disable. Some operations require additional setup or backend/provider support.
+The menu includes login, wallet checks/creation, agent policy and funding, balances, agent payments, payment links, card plans, paywalls, simulated business withdrawals, employee management, payroll, yield operations, session logout, and API-key disable. Some operations require additional setup or backend/provider support. While an operation runs, the CLI displays a text progress bar and then a completion or safe error message.
 
 The wallet action fetches existing company wallets first. It only offers to create missing `company treasury` or `payroll agent` wallets; if both exist, it reports their creation dates and creates nothing. Payment links and paywalls let you select an existing company wallet instead of entering its address. Currency fields accept USD, EUR, or INR and normalize lowercase input. Amount and period prompts reject incomplete or invalid values and ask again until a valid value is entered.
 
