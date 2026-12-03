@@ -61,11 +61,13 @@ function createCliClient(config) {
 }
 
 async function withProgress(label, operation) {
-    const frames = ['◐', '◓', '◑', '◒']
-    let frame = 0
+    const width = 18
+    let progress = 0
     const render = () => {
+        progress = (progress + 1) % (width + 1)
+        const bar = `${'='.repeat(progress)}>${' '.repeat(width - progress)}`
         process.stdout.write(
-            `\r${paint(frames[frame++ % frames.length], 'selected', true)} ${paint(`${label} — please wait…`, 'selected')}`,
+            `\r${paint(`[${bar}]`, 'selected', true)} ${paint(`${label} — please wait…`, 'selected')}`,
         )
     }
     render()
@@ -114,7 +116,6 @@ const menuOptions = [
     'Create card plan',
     'Create paywall',
     'Delete paywall',
-    'Collect paywall payment · test flow',
     'Business withdrawal · simulated',
     'Add employee',
     'View employee status',
@@ -129,8 +130,35 @@ const menuOptions = [
     'View yield status',
     'Withdraw yield',
     'Disable business API access',
+    'Preview API subscription QR · demo only',
     'Exit',
 ]
+
+function renderDemoQr() {
+    const size = 25
+    const cells = Array.from({ length: size }, (_, y) =>
+        Array.from({ length: size }, (_, x) => (x * 17 + y * 29 + x * y * 7) % 11 < 5),
+    )
+    const finder = (left, top) => {
+        for (let y = 0; y < 7; y += 1) {
+            for (let x = 0; x < 7; x += 1) {
+                cells[top + y][left + x] =
+                    x === 0 ||
+                    x === 6 ||
+                    y === 0 ||
+                    y === 6 ||
+                    (x >= 2 && x <= 4 && y >= 2 && y <= 4)
+            }
+        }
+    }
+    finder(0, 0)
+    finder(size - 7, 0)
+    finder(0, size - 7)
+
+    const dark = '\x1b[40m  \x1b[0m'
+    const light = '\x1b[47m  \x1b[0m'
+    return cells.map((row) => `  ${row.map((cell) => (cell ? dark : light)).join('')}`).join('\n')
+}
 
 function printSafe(value) {
     const redactedKey = /session.?token|api.?key|secret|account.?number|routing.?number|iban/i
@@ -186,6 +214,18 @@ function printCommandError(error) {
     )
     const code = typeof error?.code === 'string' ? error.code : null
     const status = Number.isInteger(error?.status) ? `HTTP ${error.status}` : null
+    const technicalDetails = `${message} ${JSON.stringify(error?.details || {})}`
+    if (
+        /insufficient funds for (intrinsic transaction cost|gas \* price)|INSUFFICIENT_FUNDS/i.test(
+            technicalDetails,
+        )
+    ) {
+        message =
+            'The business treasury wallet needs funds to enable the payroll agent. Add testnet ETH for network fees and USDC for agent spending, then retry.'
+    } else if (/transaction="0x[0-9a-f]+"|"transaction":"0x[0-9a-f]+"/i.test(technicalDetails)) {
+        message =
+            'The request failed on the blockchain. Check the business treasury wallet balance and try again.'
+    }
     if (code === 'NETWORK_ERROR') {
         message =
             'Could not reach the configured FastrPay backend. Check your internet, backend URL, and Render service status; doctor stops waiting after 15 seconds.'
@@ -638,6 +678,10 @@ async function runSelectedAction(client, selected, config) {
             )
         )
             printSafe(await client.disableMyAccount())
+    } else if (selected === 25) {
+        console.log('\n' + renderDemoQr())
+        console.log('\nDEMO QR · NOT SCANNABLE · NO PAYMENT RECEIVED')
+        console.log('Real checkout and payment verification are not connected yet.')
     }
 }
 
