@@ -2,7 +2,14 @@
 
 /** FastrPay terminal CLI entry point. */
 
-const { ask, askHidden, confirmAction, selectMenuOption, waitForMenuKey } = require('../src/cli/confirm')
+const { setInterval, clearInterval } = require('node:timers')
+const {
+    ask,
+    askHidden,
+    confirmAction,
+    selectMenuOption,
+    waitForMenuKey,
+} = require('../src/cli/confirm')
 const { getConfigPath, loadConfig, saveConfig, validateBaseUrl } = require('../src/cli/config')
 const {
     menuOptions,
@@ -19,7 +26,9 @@ async function withCliProgress(label, operation) {
     const timer = setInterval(() => {
         progress = (progress + 1) % (width + 1)
         const bar = `${'='.repeat(progress)}>${' '.repeat(width - progress)}`
-        process.stdout.write(`\r${paint(`[${bar}]`, 'selected', true)} ${paint(`${label}…`, 'selected')}`)
+        process.stdout.write(
+            `\r${paint(`[${bar}]`, 'selected', true)} ${paint(`${label}…`, 'selected')}`,
+        )
     }, 120)
     try {
         return await operation()
@@ -39,7 +48,9 @@ function printApiAccessSummary(plan) {
     console.log(`\n${paint(`┌${line}┐`, 'accent')}`)
     console.log(paint(row('FASTR~PAY  /  API ACCESS'), 'brand', true))
     console.log(paint(`├${line}┤`, 'accent'))
-    console.log(` ${paint('PLAN', 'muted')}       ${paint(`${price} / ${interval}`, 'selected', true)}`)
+    console.log(
+        ` ${paint('PLAN', 'muted')}       ${paint(`${price} / ${interval}`, 'selected', true)}`,
+    )
     console.log(` ${paint('01', 'brand', true)}          Verify your purchase email`)
     console.log(` ${paint('02', 'brand', true)}          Scan the secure checkout QR`)
     console.log(` ${paint('03', 'brand', true)}          Key appears after payment confirmation`)
@@ -78,23 +89,6 @@ function drawMenu(selected) {
     })
 }
 
-function getActionContext(selected) {
-    const fetching = new Map([
-        [1, 'Fetching wallet data…'],
-        [3, 'Fetching treasury and payroll-agent balances…'],
-        [5, 'Fetching company wallets…'],
-        [6, 'Fetching company wallets…'],
-        [8, 'Fetching company wallets…'],
-        [11, 'Fetching saved beneficiaries…'],
-        [13, 'Fetching employee records…'],
-        [15, 'Fetching employees and payroll-agent balance…'],
-        [16, 'Fetching employees for selection…'],
-        [17, 'Preparing protected-endpoint payment…'],
-        [22, 'Fetching yield status…'],
-    ])
-    return fetching.get(selected) || `Opening ${menuOptions[selected]}…`
-}
-
 async function setup() {
     const existing = await loadConfig()
     const apiKey = await askHidden('Business API key (hidden): ')
@@ -109,7 +103,9 @@ async function setup() {
         const enteredUrl = await ask(prompt)
         const candidate = enteredUrl.trim() || defaultUrl
         if (!candidate) {
-            console.error(paint('Enter your backend URL; no default backend is configured.', 'danger'))
+            console.error(
+                paint('Enter your backend URL; no default backend is configured.', 'danger'),
+            )
             continue
         }
         try {
@@ -196,7 +192,8 @@ async function main() {
         const plansResponse = await withCliProgress('Loading API plans', () =>
             fetch(`${config.baseUrl}/api-subscriptions/plans`),
         )
-        if (!plansResponse.ok) throw new Error(`Could not load API plans (HTTP ${plansResponse.status}).`)
+        if (!plansResponse.ok)
+            throw new Error(`Could not load API plans (HTTP ${plansResponse.status}).`)
         const { plans = [] } = await plansResponse.json()
         if (!plans.length) throw new Error('No API plans are currently available.')
         const plan = plans[0]
@@ -208,7 +205,9 @@ async function main() {
         const email = (await ask('Email for verification and API key delivery: ')).trim()
         const send = await withCliProgress('Sending email verification code', () =>
             fetch(`${config.baseUrl}/api-subscriptions/email/send-code`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }),
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email }),
             }),
         )
         if (!send.ok) {
@@ -218,7 +217,8 @@ async function main() {
         const code = await ask('Verification code: ')
         const checkout = await withCliProgress('Creating Razorpay checkout', () =>
             fetch(`${config.baseUrl}/api-subscriptions/checkout`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, code, planId: plan.public_id }),
             }),
         )
@@ -227,20 +227,28 @@ async function main() {
         console.log('\nScan this QR with your phone to open Fastr~Pay checkout:')
         require('qrcode-terminal').generate(result.checkoutUrl, { small: true })
         console.log(`\nCheckout URL: ${result.checkoutUrl}`)
-        console.log('Keep this terminal open. Your API key will appear here after payment verification.')
+        console.log(
+            'Keep this terminal open. Your API key will appear here after payment verification.',
+        )
         const claimed = await withCliProgress('Waiting for payment confirmation', async () => {
             while (true) {
                 const response = await fetch(`${config.baseUrl}/api-subscriptions/claim-key`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ subscriptionId: result.subscriptionId, claimToken: result.claimToken }),
+                    body: JSON.stringify({
+                        subscriptionId: result.subscriptionId,
+                        claimToken: result.claimToken,
+                    }),
                 })
                 const body = await response.json().catch(() => ({}))
                 if (response.status === 429) {
                     await new Promise((resolve) => setTimeout(resolve, 10000))
                     continue
                 }
-                if (!response.ok) throw new Error(body.error || `Payment status check failed (HTTP ${response.status}).`)
+                if (!response.ok)
+                    throw new Error(
+                        body.error || `Payment status check failed (HTTP ${response.status}).`,
+                    )
                 if (body.status === 'active' && body.apiKey) return body
                 await new Promise((resolve) => setTimeout(resolve, 3000))
             }
@@ -248,7 +256,9 @@ async function main() {
         console.log('\nPayment verified. Your one-time API key:')
         console.log(claimed.apiKey)
         console.log(`Business ID: ${claimed.businessId}`)
-        console.log('Run `fastrpay setup` to verify this key, enter your business name, and save credentials securely.')
+        console.log(
+            'Run `fastrpay setup` to verify this key, enter your business name, and save credentials securely.',
+        )
         return
     }
     if (!command) return runMenu(config)
