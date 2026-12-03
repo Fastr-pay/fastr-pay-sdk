@@ -46,7 +46,7 @@ async function loadConfig() {
     return { apiKey, baseUrl: baseUrl.replace(/\/$/, '') }
 }
 
-async function saveConfig({ apiKey, baseUrl }) {
+async function saveConfig({ apiKey, baseUrl, businessName, businessId }) {
     if (typeof apiKey !== 'string' || !apiKey.trim()) throw new Error('API key cannot be empty.')
     validateBaseUrl(baseUrl)
     const normalizedBaseUrl = baseUrl.trim().replace(/\/$/, '')
@@ -57,7 +57,16 @@ async function saveConfig({ apiKey, baseUrl }) {
 
     const temporaryPath = `${configPath}.${process.pid}.tmp`
     const data =
-        JSON.stringify({ apiKey: apiKey.trim(), baseUrl: normalizedBaseUrl }, null, 2) + '\n'
+        JSON.stringify(
+            {
+                apiKey: apiKey.trim(),
+                baseUrl: normalizedBaseUrl,
+                ...(businessName ? { businessName: businessName.trim() } : {}),
+                ...(businessId ? { businessId: businessId.trim() } : {}),
+            },
+            null,
+            2,
+        ) + '\n'
     await fs.writeFile(temporaryPath, data, { encoding: 'utf8', mode: 0o600, flag: 'wx' })
     await fs.rename(temporaryPath, configPath)
     await fs.chmod(configPath, 0o600)

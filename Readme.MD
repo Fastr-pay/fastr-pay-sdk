@@ -43,7 +43,7 @@ After the package is published, it can also be installed globally with `npm inst
 
 ### First-time setup
 
-Run `fastrpay setup`. The CLI asks for the API key with hidden input, then asks for the backend URL. It validates the URL and saves both values in a per-user config file. On Linux and WSL the default path is `~/.config/fastrpay/config.json`; macOS and Windows use the current Node user's home directory. The CLI creates the config directory and restricts access where the operating system supports POSIX file permissions. Each OS user gets a separate config; the key is not uploaded to the SDK repository.
+Run `fastrpay setup`. The CLI asks for the API key with hidden input, then asks for the backend URL (it reuses a previously configured URL when available and does not assume a hosted backend). It validates the URL, verifies the API key, asks for the business name, and saves the setup in a per-user config file. On Linux and WSL the default path is `~/.config/fastrpay/config.json`; macOS and Windows use the current Node user's home directory. The CLI creates the config directory and restricts access where the operating system supports POSIX file permissions. Each OS user gets a separate config; the key is not uploaded to the SDK repository.
 
 You can instead provide `FASTR_PAY_API_KEY` and `FASTR_PAY_BASE_URL` through environment variables or a current-directory `.env` file. Environment variables take priority over `.env`, which takes priority over the saved user config. Never commit `.env`, share config files, or place the business API key in browser code.
 

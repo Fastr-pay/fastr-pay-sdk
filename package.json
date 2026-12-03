@@ -45,5 +45,8 @@
       "eslint --fix"
     ],
     "*.{json,md,yml,yaml}": "prettier --write"
+  },
+  "dependencies": {
+    "qrcode-terminal": "^0.12.0"
   }
 }
