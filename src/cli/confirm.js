@@ -1,16 +1,72 @@
-/** Terminal input helpers. Hidden prompts mask typed characters. */
-
 const readline = require('node:readline')
 const { createInterface } = require('node:readline/promises')
 const { paint } = require('./theme')
 
-async function ask(question) {
+/** Terminal input helpers. Hidden prompts mask typed characters. */
+
+async function ask(question, { paintQuestion = true } = {}) {
     const terminal = createInterface({ input: process.stdin, output: process.stdout })
     try {
-        return (await terminal.question(paint(question, 'accent'))).trim()
+        return (
+            await terminal.question(paintQuestion ? paint(question, 'accent') : question)
+        ).trim()
     } finally {
         terminal.close()
     }
+}
+
+function askNumeric(question, { decimals = 6, initialValue = '' } = {}) {
+    if (!process.stdin.isTTY || !process.stdout.isTTY) return ask(question)
+    const wasRaw = process.stdin.isRaw
+    process.stdout.write(paint(question, 'accent'))
+    process.stdin.setRawMode(true)
+    process.stdin.resume()
+    readline.emitKeypressEvents(process.stdin)
+    let value = String(initialValue)
+    process.stdout.write(value)
+
+    return new Promise((resolve) => {
+        const cleanup = () => {
+            process.stdin.removeListener('keypress', onKeypress)
+            process.stdin.setRawMode(wasRaw)
+            process.stdin.pause()
+            process.stdout.write('\n')
+        }
+        const redraw = () => {
+            process.stdout.write(`\r${paint(question, 'accent')}${value}\x1b[K`)
+        }
+        const onKeypress = (character, key = {}) => {
+            if (key.name === 'return') {
+                cleanup()
+                resolve(value.replace(/\.$/, ''))
+            } else if (key.name === 'backspace' || character === '\x7f' || character === '\b') {
+                if (value) {
+                    value = value.slice(0, -1)
+                    process.stdout.write('\b \b')
+                }
+            } else if (key.ctrl && key.name === 'u') {
+                value = ''
+                redraw()
+            } else if (character && !key.ctrl && !key.meta) {
+                const match = character.match(/^[0-9.]$/)
+                if (!match) return
+                if (character === '.') {
+                    if (decimals === 0 || value.includes('.')) return
+                } else if (value.includes('.') && value.split('.')[1].length >= decimals) {
+                    return
+                }
+                value += character
+                process.stdout.write(character)
+            }
+        }
+        process.stdin.on('keypress', onKeypress)
+    })
+}
+
+async function askWithDefault(question, currentValue = '') {
+    const current = String(currentValue ?? '')
+    const answer = await ask(`${question} [${current}]: `)
+    return answer === '' ? current : answer
 }
 
 async function askHidden(question) {
@@ -89,12 +145,15 @@ async function askHidden(question) {
 }
 
 async function confirmAction(summary, confirmationText = 'YES') {
-    console.log(`\n${paint(summary, 'selected', true)}`)
-    const answer = await ask(`Type ${confirmationText} to continue (anything else cancels): `)
+    console.log(`\n${paint('⚠', 'danger', true)} ${paint(summary, 'selected', true)}`)
+    const answer = await ask(
+        `${paint('›', 'arrow', true)} Type '${paint(confirmationText, 'danger', true)}' ${paint('to continue; anything else cancels:', 'muted')} `,
+        { paintQuestion: false },
+    )
     return answer.toUpperCase() === confirmationText
 }
 
-function selectMenuOption(options, drawMenu) {
+function selectMenuOption(options, drawMenu, { axis = 'vertical' } = {}) {
     if (!process.stdin.isTTY || !process.stdout.isTTY) {
         throw new Error('Interactive menu needs a terminal. Run fastrpay --help for commands.')
     }
@@ -111,9 +170,16 @@ function selectMenuOption(options, drawMenu) {
             process.stdin.pause()
             process.stdout.write('\n')
         }
+        let hasDrawn = false
         const onKeypress = (_character, key = {}) => {
-            if (key.name === 'up') selected = (selected + options.length - 1) % options.length
-            else if (key.name === 'down') selected = (selected + 1) % options.length
+            if (axis === 'horizontal' && key.name === 'left')
+                selected = (selected + options.length - 1) % options.length
+            else if (axis === 'horizontal' && key.name === 'right')
+                selected = (selected + 1) % options.length
+            else if (axis === 'vertical' && key.name === 'up')
+                selected = (selected + options.length - 1) % options.length
+            else if (axis === 'vertical' && key.name === 'down')
+                selected = (selected + 1) % options.length
             else if (key.name === 'return') {
                 cleanup()
                 resolve(selected)
@@ -123,10 +189,12 @@ function selectMenuOption(options, drawMenu) {
                 resolve(options.length - 1)
                 return
             } else return
-            drawMenu(selected)
+            drawMenu(selected, hasDrawn)
+            hasDrawn = true
         }
         process.stdin.on('keypress', onKeypress)
-        drawMenu(selected)
+        drawMenu(selected, false)
+        hasDrawn = true
     })
 }
 
@@ -139,4 +207,12 @@ async function waitForMenuKey() {
     process.stdin.pause()
 }
 
-module.exports = { ask, askHidden, confirmAction, selectMenuOption, waitForMenuKey }
+module.exports = {
+    ask,
+    askNumeric,
+    askWithDefault,
+    askHidden,
+    confirmAction,
+    selectMenuOption,
+    waitForMenuKey,
+}

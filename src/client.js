@@ -1,3 +1,16 @@
+const crypto = require('crypto')
+const {
+    FastrPayError,
+    FastrPayNetworkError,
+    FastrPayValidationError,
+    InvalidApiKeyError,
+    InvalidSignatureError,
+    WalletNotAuthorizedError,
+    InsufficientAllowanceError,
+    DuplicatePaymentError,
+    InvalidSessionError,
+} = require('./errors')
+
 /**
  * client.js
  *
@@ -28,19 +41,6 @@
  * 10 USDC) and converted to the contract's 6-decimal raw units
  * internally, so SDK consumers never have to think about decimals.
  */
-
-const crypto = require('crypto')
-const {
-    FastrPayError,
-    FastrPayNetworkError,
-    FastrPayValidationError,
-    InvalidApiKeyError,
-    InvalidSignatureError,
-    WalletNotAuthorizedError,
-    InsufficientAllowanceError,
-    DuplicatePaymentError,
-    InvalidSessionError,
-} = require('./errors')
 
 const ERROR_CODE_MAP = {
     INVALID_API_KEY: InvalidApiKeyError,

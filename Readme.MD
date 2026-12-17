@@ -14,12 +14,12 @@ npm install fastr-pay-sdk
 
 ## Business terminal CLI
 
-The SDK includes an interactive `fastrpay` command for business operators. Use it to run available SDK operations from a terminal instead of editing and uncommenting a demo script.
+The SDK includes an interactive `fastrpay` command for business operators. Use it to run available SDK operations from a terminal instead of editing and uncommenting a demo script. Run `npx fastrpay guide` for the complete command and security guide; it works without an API key.
 
 ### Requirements
 
 - Node.js 20.12 or newer.
-- A FastrPay business API key and the URL of its backend.
+- A FastrPay business API key and the URL of its backend for business actions. `guide`, `buy-api`, `setup`, and account help are available without a configured key.
 - An interactive terminal for the arrow-key menu.
 
 ### Install
@@ -55,7 +55,11 @@ Configure the key for the CLI:
 npx fastrpay setup
 ```
 
-Paste the API key at the hidden prompt. At `Backend URL:`, enter the backend that issued the key, for example `http://localhost:3000` when using a local backend or your deployed backend URL when using a hosted service. The CLI verifies the key, asks for your business or organization name, saves the profile, and stores the credentials in your private user config. The setup command needs the backend's `/business/profile` route; deploy that backend change before using a hosted URL.
+Paste the API key at the hidden prompt. When asked for the backend URL, paste the Render URL provided with your API purchase. The URL is required; pressing Enter without entering it will show where to find a previously saved URL in your private `config.json`. The CLI verifies the key, asks for your business or organization name, saves the profile, and stores the credentials in your private user config. The setup command needs the backend's `/business/profile` route; deploy that backend change before using a hosted URL.
+
+### Recover a lost API key
+
+For API and account help, run `fastrpay --help` and choose a topic. Lost-key recovery is available there after business setup, requires the purchase email OTP, and is allowed once per business lifetime. The CLI rotates the key and saves the replacement directly to the private user config. If `FASTR_PAY_API_KEY` is set in the environment or `.env`, remove it before recovery so it does not override the saved replacement.
 
 Check the connection and open the menu:
 
@@ -90,7 +94,7 @@ Run `fastrpay` (or `npx fastrpay`) to open the interactive menu. Use **Up/Down**
 
 The menu includes login, wallet checks/creation, agent policy and funding, balances, agent payments, payment links, card plans, paywalls, simulated business withdrawals, employee management, payroll, yield operations, session logout, and API-key disable. Some operations require additional setup or backend/provider support. While an operation runs, the CLI displays a text progress bar and then a completion or safe error message.
 
-The wallet action fetches existing company wallets first. It only offers to create missing `company treasury` or `payroll agent` wallets; if both exist, it reports their creation dates and creates nothing. Payment links and paywalls let you select an existing company wallet instead of entering its address. Currency fields accept USD, EUR, or INR and normalize lowercase input. Amount and period prompts reject incomplete or invalid values and ask again until a valid value is entered.
+The wallet menu action fetches the payroll-agent wallet first. If it already exists, the CLI shows its address, creation date, and balances; otherwise, it creates the wallet, fetches its saved creation date, and shows the same details. The wallet balance action lists the existing company treasury and payroll-agent wallets with their creation dates and balances. Payment links and paywalls use the company treasury, creating it first when needed. Currency fields accept USD, EUR, or INR and normalize lowercase input. Amount and period prompts reject incomplete or invalid values and ask again until a valid value is entered.
 
 ### Payment and payroll safeguards
 

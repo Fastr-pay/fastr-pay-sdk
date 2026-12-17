@@ -1,15 +1,25 @@
-/**
- * Secure local CLI configuration.
- *
- * Environment variables take precedence over the current working directory's
- * .env file, followed by the user's private FastrPay config file.
- */
-
 const fs = require('node:fs/promises')
 const os = require('node:os')
 const path = require('node:path')
 const { URL } = require('node:url')
 const { FastrPay } = require('../../index')
+
+/**
+ * Load and save the CLI's API key and backend URL without putting credentials
+ * in project files.
+ *
+ * Configuration is resolved separately for each value, from highest to lowest
+ * priority:
+ *   1. FASTR_PAY_API_KEY / FASTR_PAY_BASE_URL in the process environment.
+ *   2. The current working directory's .env file, loaded by process.loadEnvFile().
+ *   3. The user's private config.json under XDG_CONFIG_HOME/fastrpay, or
+ *      ~/.config/fastrpay when XDG_CONFIG_HOME is not set.
+ *
+ * Saving creates the config directory with owner-only permissions, writes the
+ * file through a temporary path, and sets the file mode to 0600. Loading rejects
+ * config files readable by other users on non-Windows systems. Backend URLs
+ * must use HTTPS except when they point to localhost.
+ */
 
 function getConfigPath() {
     const root = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config')
