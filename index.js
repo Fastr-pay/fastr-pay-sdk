@@ -1,3 +1,6 @@
+const FastrPay = require('./src/client')
+const errors = require('./src/errors')
+
 /**
  * index.js
  *
@@ -12,8 +15,5 @@
  * client and methods, errors.js for the error hierarchy) so each stays
  * focused and independently testable.
  */
-
-const FastrPay = require('./src/client')
-const errors = require('./src/errors')
 
 module.exports = { FastrPay, ...errors }
